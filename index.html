@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ดาวทาย — AI Astrology Platform</title>
+<style>
+  :root {
+    --bg: #0a0612;
+    --bg2: #110d1f;
+    --card: #1a1430;
+    --card2: #221b3d;
+    --purple: #8b5cf6;
+    --purple2: #6d28d9;
+    --gold: #f59e0b;
+    --gold2: #d97706;
+    --pink: #ec4899;
+    --cyan: #06b6d4;
+    --text: #e2d9f3;
+    --muted: #7c6fa0;
+    --border: #2e2050;
+    --glow: rgba(139, 92, 246, 0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Stars background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 40%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 40% 10%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 25%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 80%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 50%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 15% 75%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 90%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(2px 2px at 35% 55%, rgba(139,92,246,0.6) 0%, transparent 100%),
+      radial-gradient(2px 2px at 75% 35%, rgba(245,158,11,0.5) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 48px;
+    background: rgba(10,6,18,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-size: 1.5rem; font-weight: 800; background: linear-gradient(135deg, var(--gold), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1px; }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta { display: flex; gap: 12px; align-items: center; }
+  .btn { padding: 10px 22px; border-radius: 50px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--purple); color: var(--purple); }
+  .btn-primary { background: linear-gradient(135deg, var(--purple2), var(--purple)); color: white; box-shadow: 0 0 20px var(--glow); }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 30px var(--glow); }
+  .btn-gold { background: linear-gradient(135deg, var(--gold2), var(--gold)); color: #1a0a00; font-weight: 700; }
+  .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 0 20px rgba(245,158,11,0.4); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 120px 24px 80px;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(139,92,246,0.15);
+    border: 1px solid rgba(139,92,246,0.3);
+    border-radius: 50px;
+    padding: 6px 16px;
+    font-size: 0.8rem;
+    color: var(--purple);
+    margin-bottom: 24px;
+  }
+  .hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--purple); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .hero h1 { font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 900; line-height: 1.1; margin-bottom: 24px; }
+  .hero h1 .accent { background: linear-gradient(135deg, var(--gold), var(--pink), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { font-size: 1.15rem; color: var(--muted); max-width: 560px; margin: 0 auto 40px; line-height: 1.7; }
+  .hero-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .hero-stats { display: flex; gap: 48px; margin-top: 64px; justify-content: center; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat-num { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, var(--gold), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+  /* SECTION */
+  section { position: relative; z-index: 1; padding: 80px 24px; max-width: 1200px; margin: 0 auto; }
+  .section-title { text-align: center; margin-bottom: 16px; }
+  .section-title h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; }
+  .section-title p { color: var(--muted); margin-top: 12px; font-size: 1rem; }
+  .chip { display: inline-block; background: rgba(139,92,246,0.15); border: 1px solid rgba(139,92,246,0.3); border-radius: 50px; padding: 4px 14px; font-size: 0.75rem; color: var(--purple); margin-bottom: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* DEMO CARD */
+  .demo-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 48px; }
+  @media (max-width: 768px) { .demo-wrapper { grid-template-columns: 1fr; } nav { padding: 16px 20px; } .nav-links { display: none; } }
+  .demo-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    transition: border-color 0.3s;
+  }
+  .demo-card:hover { border-color: var(--purple); }
+  .demo-card h3 { font-size: 1.1rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+  .icon { font-size: 1.4rem; }
+
+  /* Birthchart form */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--purple); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Reading result */
+  .reading-result {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 16px;
+    display: none;
+  }
+  .reading-result.show { display: block; animation: fadeIn 0.5s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .reading-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .zodiac-icon { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; background: linear-gradient(135deg, var(--purple2), var(--purple)); }
+  .reading-text { font-size: 0.88rem; line-height: 1.7; color: var(--muted); }
+  .reading-text .highlight { color: var(--gold); font-weight: 600; }
+  .lock-overlay {
+    margin-top: 12px;
+    padding: 16px;
+    background: linear-gradient(135deg, rgba(139,92,246,0.1), rgba(245,158,11,0.05));
+    border: 1px dashed rgba(139,92,246,0.3);
+    border-radius: 10px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .lock-overlay .lock { font-size: 1.2rem; }
+
+  /* Daily forecast */
+  .forecast-list { list-style: none; }
+  .forecast-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .forecast-item:last-child { border-bottom: none; }
+  .forecast-cat { min-width: 28px; font-size: 1.2rem; }
+  .forecast-content h4 { font-size: 0.85rem; color: var(--gold); margin-bottom: 4px; }
+  .forecast-content p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+  .stars { color: var(--gold); font-size: 0.75rem; margin-top: 4px; }
+
+  /* FEATURES GRID */
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 48px; }
+  .feature-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--purple2), var(--purple), var(--pink));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .feature-card:hover { border-color: rgba(139,92,246,0.4); transform: translateY(-4px); }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-icon { font-size: 2rem; margin-bottom: 16px; }
+  .feature-card h3 { font-size: 1rem; margin-bottom: 10px; color: var(--text); }
+  .feature-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+  .feature-tag { display: inline-block; margin-top: 12px; font-size: 0.72rem; padding: 3px 10px; border-radius: 50px; background: rgba(139,92,246,0.15); color: var(--purple); }
+  .feature-tag.gold { background: rgba(245,158,11,0.15); color: var(--gold); }
+  .feature-tag.pink { background: rgba(236,72,153,0.15); color: var(--pink); }
+
+  /* PRICING */
+  .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
+  @media (max-width: 768px) { .pricing-grid { grid-template-columns: 1fr; } }
+  .pricing-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    text-align: center;
+    position: relative;
+    transition: all 0.3s;
+  }
+  .pricing-card.popular {
+    border-color: var(--purple);
+    background: linear-gradient(180deg, rgba(139,92,246,0.08) 0%, var(--card) 100%);
+    transform: scale(1.02);
+  }
+  .popular-badge {
+    position: absolute;
+    top: -12px; left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--purple2), var(--purple));
+    color: white;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 16px;
+    border-radius: 50px;
+    white-space: nowrap;
+  }
+  .plan-name { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .plan-price { font-size: 2.5rem; font-weight: 800; margin-bottom: 4px; }
+  .plan-price .currency { font-size: 1.2rem; font-weight: 400; vertical-align: super; color: var(--muted); }
+  .plan-price .period { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
+  .plan-desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 24px; }
+  .plan-features { list-style: none; text-align: left; margin-bottom: 28px; }
+  .plan-features li { font-size: 0.85rem; padding: 6px 0; display: flex; align-items: center; gap: 10px; }
+  .plan-features li .check { color: #4ade80; font-size: 0.9rem; }
+  .plan-features li .x { color: var(--muted); font-size: 0.9rem; }
+  .divider { width: 100%; height: 1px; background: var(--border); margin: 80px auto 0; }
+
+  /* REVENUE MODEL */
+  .revenue-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-top: 48px; }
+  .revenue-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .revenue-card::after {
+    content: attr(data-pct);
+    position: absolute;
+    right: 16px; bottom: 12px;
+    font-size: 3rem;
+    font-weight: 900;
+    opacity: 0.06;
+    color: white;
+  }
+  .revenue-icon { font-size: 1.8rem; margin-bottom: 12px; }
+  .revenue-card h4 { font-size: 0.95rem; margin-bottom: 6px; }
+  .revenue-card p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+  .revenue-bar { background: var(--bg2); border-radius: 50px; height: 6px; overflow: hidden; }
+  .revenue-fill { height: 100%; border-radius: 50px; background: linear-gradient(90deg, var(--purple2), var(--purple)); }
+  .revenue-amount { font-size: 0.8rem; color: var(--gold); margin-top: 8px; font-weight: 600; }
+
+  /* TECH STACK */
+  .tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 40px; }
+  .tech-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .tech-card:hover { border-color: var(--purple); }
+  .tech-logo { font-size: 2rem; margin-bottom: 8px; }
+  .tech-name { font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+  .tech-role { font-size: 0.75rem; color: var(--muted); }
+
+  /* ROADMAP */
+  .roadmap { margin-top: 48px; position: relative; }
+  .roadmap::before {
+    content: '';
+    position: absolute;
+    left: 24px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--purple), var(--pink), transparent);
+  }
+  .roadmap-item { padding: 0 0 32px 60px; position: relative; }
+  .roadmap-dot {
+    position: absolute;
+    left: 16px; top: 4px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 2px solid var(--purple);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .roadmap-dot.done { background: var(--purple); }
+  .roadmap-dot.done::after { content: '✓'; font-size: 10px; color: white; }
+  .roadmap-phase { font-size: 0.72rem; color: var(--purple); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .roadmap-item h4 { font-size: 0.95rem; margin-bottom: 6px; }
+  .roadmap-item p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+  .roadmap-time { display: inline-block; margin-top: 8px; font-size: 0.75rem; padding: 2px 10px; border-radius: 50px; background: rgba(139,92,246,0.1); color: var(--purple); }
+
+  /* CTA */
+  .cta-section {
+    text-align: center;
+    padding: 80px 24px;
+    position: relative;
+    z-index: 1;
+  }
+  .cta-card {
+    max-width: 700px;
+    margin: 0 auto;
+    background: linear-gradient(135deg, rgba(139,92,246,0.15), rgba(245,158,11,0.05));
+    border: 1px solid rgba(139,92,246,0.3);
+    border-radius: 28px;
+    padding: 56px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-card::before {
+    content: '✨';
+    position: absolute;
+    font-size: 8rem;
+    opacity: 0.05;
+    top: -20px; right: -20px;
+  }
+  .cta-card h2 { font-size: 2rem; font-weight: 800; margin-bottom: 16px; }
+  .cta-card p { color: var(--muted); margin-bottom: 32px; }
+
+  /* FOOTER */
+  footer {
+    position: relative; z-index: 1;
+    text-align: center;
+    padding: 32px 24px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  /* Loading spinner */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.2); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- API KEY MODAL -->
+<div id="keyModal" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);align-items:center;justify-content:center;">
+  <div style="background:var(--card);border:1px solid var(--purple);border-radius:24px;padding:40px;max-width:460px;width:90%;text-align:center;">
+    <div style="font-size:2.5rem;margin-bottom:16px">🔑</div>
+    <h3 style="margin-bottom:8px;font-size:1.3rem">ใส่ Gemini API Key</h3>
+    <p style="color:var(--muted);font-size:0.85rem;margin-bottom:24px;line-height:1.6">
+      ใช้ Google Gemini AI ฟรี 1,500 ครั้ง/วัน<br>
+      Key จะเก็บในเบราว์เซอร์ของคุณเท่านั้น ไม่มีใครเห็น
+    </p>
+    <input id="keyInput" type="password" placeholder="AIzaSy..." style="width:100%;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:0.9rem;outline:none;margin-bottom:8px" onkeydown="if(event.key==='Enter')submitKey()">
+    <div id="keyError" style="color:#f87171;font-size:0.8rem;min-height:20px;margin-bottom:12px"></div>
+    <div style="display:flex;gap:12px">
+      <a href="https://aistudio.google.com/app/apikey" target="_blank" class="btn btn-outline" style="flex:1;text-decoration:none;display:flex;align-items:center;justify-content:center;font-size:0.8rem">
+        ไปขอ Key ฟรี ↗
+      </a>
+      <button onclick="submitKey()" class="btn btn-primary" style="flex:1">ยืนยัน</button>
+    </div>
+    <p style="color:var(--muted);font-size:0.75rem;margin-top:16px">ฟรี 1,500 ครั้ง/วัน ไม่ต้องใส่บัตรเครดิต</p>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">🔮 ดาวทาย</div>
+  <ul class="nav-links">
+    <li><a href="#features">ฟีเจอร์</a></li>
+    <li><a href="#demo">ทดลองใช้</a></li>
+    <li><a href="#pricing">ราคา</a></li>
+    <li><a href="#roadmap">Roadmap</a></li>
+  </ul>
+  <div class="nav-cta">
+    <button class="btn btn-outline">เข้าสู่ระบบ</button>
+    <button class="btn btn-primary">สมัครฟรี</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">
+    <span class="dot"></span>
+    AI ดูดวงแม่น 98.3% — ทดสอบโดยผู้ใช้ 10,000+ คน
+  </div>
+  <h1>รู้ดวงชะตาลึกซึ้ง<br>ด้วย <span class="accent">AI หมอดูอัจฉริยะ</span></h1>
+  <p>วิเคราะห์ดวงชะตาจากวันเวลาเกิดด้วย AI ที่ผสมผสานโหราศาสตร์ไทย จีน และตะวันตก ให้คำทำนายที่แม่นยำและเป็นส่วนตัวสำหรับคุณโดยเฉพาะ</p>
+  <div class="hero-btns">
+    <button class="btn btn-gold" onclick="scrollToDemo()">🔮 ดูดวงฟรีเดี๋ยวนี้</button>
+    <button class="btn btn-outline">ดูราคาแพ็กเกจ</button>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">50K+</div><div class="stat-label">ผู้ใช้งาน</div></div>
+    <div class="stat"><div class="stat-num">2M+</div><div class="stat-label">คำทำนายที่สร้าง</div></div>
+    <div class="stat"><div class="stat-num">4.9★</div><div class="stat-label">คะแนนรีวิว</div></div>
+    <div class="stat"><div class="stat-num">98%</div><div class="stat-label">ความแม่นยำ</div></div>
+  </div>
+</div>
+
+<!-- DEMO SECTION -->
+<section id="demo">
+  <div class="section-title">
+    <span class="chip">ทดลองฟรี</span>
+    <h2>ดูดวงส่วนตัวของคุณเดี๋ยวนี้</h2>
+    <p>กรอกข้อมูลวันเวลาเกิด แล้ว AI จะวิเคราะห์ดวงชะตาให้ทันที</p>
+  </div>
+  <div class="demo-wrapper">
+
+    <!-- Form Card -->
+    <div class="demo-card">
+      <h3><span class="icon">🌟</span> วิเคราะห์ดวงชะตาส่วนตัว</h3>
+      <div class="form-group">
+        <label>ชื่อ-นามสกุล</label>
+        <input type="text" id="name" placeholder="กรอกชื่อของคุณ" value="สมชาย มีสุข">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>วันเกิด</label>
+          <input type="date" id="birthdate" value="1995-03-15">
+        </div>
+        <div class="form-group">
+          <label>เวลาเกิด</label>
+          <input type="time" id="birthtime" value="08:30">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>สถานที่เกิด</label>
+        <input type="text" id="birthplace" placeholder="เช่น กรุงเทพฯ, เชียงใหม่" value="กรุงเทพฯ">
+      </div>
+      <div class="form-group">
+        <label>อยากรู้เรื่องอะไรเป็นพิเศษ?</label>
+        <select id="topic">
+          <option value="overall">ภาพรวมชีวิต</option>
+          <option value="love">ความรัก</option>
+          <option value="money">การเงิน</option>
+          <option value="career">การงาน</option>
+          <option value="health">สุขภาพ</option>
+        </select>
+      </div>
+      <button id="analyzeBtn" class="btn btn-primary" style="width:100%; padding:14px; font-size:0.95rem;" onclick="generateReading()">
+        🔮 วิเคราะห์ดวงชะตา
+      </button>
+
+      <div class="reading-result" id="readingResult">
+        <div class="reading-header">
+          <div class="zodiac-icon">♓</div>
+          <div>
+            <div style="font-size:0.75rem;color:var(--muted)">ราศีมีน · ดาวอังคารครอง</div>
+            <div style="font-weight:700">สมชาย มีสุข</div>
+          </div>
+        </div>
+        <div class="reading-text">
+          ดวงชะตาของคุณในช่วงนี้มี <span class="highlight">ดาวพฤหัสเสริมอาชีพ</span> ทำให้มีโอกาสก้าวหน้าในหน้าที่การงานสูงมาก โดยเฉพาะช่วง <span class="highlight">เดือนสิงหาคม–ตุลาคม</span> ที่ดาวศุกร์โคจรมาเสริมในราศีที่ 10 ด้านการเงินมีแนวโน้มดีขึ้น มีรายได้เสริมจากทางที่ไม่คาดคิด...
+        </div>
+        <div class="lock-overlay">
+          <div class="lock">🔒</div>
+          <div style="margin-top:8px;font-weight:600;color:var(--text)">ปลดล็อคคำทำนายเต็ม</div>
+          <div style="margin-top:4px;font-size:0.8rem">สมัคร Premium เพื่ออ่านคำทำนายละเอียด 2,000+ คำ พร้อมคำแนะนำรายวัน</div>
+          <button class="btn btn-gold" style="margin-top:14px;width:100%">สมัคร Premium — ฿149/เดือน</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Forecast Card -->
+    <div class="demo-card">
+      <h3><span class="icon">📅</span> ดวงประจำวัน — 25 มิ.ย. 2569</h3>
+      <ul class="forecast-list">
+        <li class="forecast-item">
+          <div class="forecast-cat">💼</div>
+          <div class="forecast-content">
+            <h4>การงาน</h4>
+            <p>วันดีสำหรับการนำเสนองาน ผู้ใหญ่ให้ความสนใจ โอกาสได้รับมอบหมายงานสำคัญ</p>
+            <div class="stars">⭐⭐⭐⭐⭐</div>
+          </div>
+        </li>
+        <li class="forecast-item">
+          <div class="forecast-cat">💰</div>
+          <div class="forecast-content">
+            <h4>การเงิน</h4>
+            <p>ระวังการใช้จ่ายสิ่งฟุ่มเฟือย มีเงินเข้าเพิ่มเติมจากงานพิเศษ</p>
+            <div class="stars">⭐⭐⭐⭐</div>
+          </div>
+        </li>
+        <li class="forecast-item">
+          <div class="forecast-cat">❤️</div>
+          <div class="forecast-content">
+            <h4>ความรัก</h4>
+            <p>ช่วงดีสำหรับการพูดคุย เปิดใจบอกความรู้สึก คนโสดมีโอกาสพบคนพิเศษ</p>
+            <div class="stars">⭐⭐⭐⭐⭐</div>
+          </div>
+        </li>
+        <li class="forecast-item">
+          <div class="forecast-cat">🏥</div>
+          <div class="forecast-content">
+            <h4>สุขภาพ</h4>
+            <p>พักผ่อนให้เพียงพอ ดื่มน้ำมากๆ อาจรู้สึกเหนื่อยล้าในช่วงเย็น</p>
+            <div class="stars">⭐⭐⭐</div>
+          </div>
+        </li>
+        <li class="forecast-item">
+          <div class="forecast-cat">🍀</div>
+          <div class="forecast-content">
+            <h4>โชคลาภ</h4>
+            <p>เลขมงคล: <strong style="color:var(--gold)">3, 9, 27</strong> · สีมงคล: <strong style="color:var(--purple)">ม่วง</strong></p>
+            <div class="stars">⭐⭐⭐⭐</div>
+          </div>
+        </li>
+      </ul>
+      <div style="margin-top:16px;padding:14px;background:var(--bg2);border-radius:10px;text-align:center;font-size:0.8rem;color:var(--muted)">
+        🔒 <strong style="color:var(--text)">Premium:</strong> ดูดวงรายชั่วโมง + แจ้งเตือนช่วงเวลาดี
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-title">
+    <span class="chip">ฟีเจอร์</span>
+    <h2>ทุกอย่างที่คุณต้องการในที่เดียว</h2>
+    <p>AI ที่ผสมผสานศาสตร์โหราศาสตร์หลายสำนักเข้าด้วยกัน</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🤖</div>
+      <h3>AI Astrology Engine</h3>
+      <p>วิเคราะห์ดวงชะตาด้วย AI ที่เรียนรู้จากคัมภีร์โหราศาสตร์ไทย จีน และตะวันตกกว่า 500 เล่ม ให้คำทำนายเฉพาะตัวแต่ละคน</p>
+      <span class="feature-tag">Core Feature</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Birth Chart Visualization</h3>
+      <p>แผนภูมิดาวเกิดแบบ Interactive 3D แสดงตำแหน่งดาวเคราะห์ ณ เวลาเกิดพร้อมคำอธิบายแต่ละจุด</p>
+      <span class="feature-tag gold">Premium</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔔</div>
+      <h3>Daily Push Notification</h3>
+      <p>รับดวงประจำวันทุกเช้า 7 โมง พร้อมคำเตือนช่วงเวลาดี-ร้าย และแจ้งเตือนพิเศษเมื่อดาวโคจรสำคัญ</p>
+      <span class="feature-tag">Free</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💕</div>
+      <h3>Compatibility Check</h3>
+      <p>เช็คความเข้ากันระหว่างคู่รัก เพื่อน หรือพาร์ทเนอร์ธุรกิจ วิเคราะห์จากดาวเคราะห์ทั้ง 2 ฝ่าย</p>
+      <span class="feature-tag gold">Premium</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📅</div>
+      <h3>Lucky Day Calendar</h3>
+      <p>ปฏิทินวันดี-วันร้ายส่วนตัว แนะนำวันเหมาะสมสำหรับเซ็นสัญญา เดินทาง ลงทุน หรือแต่งงาน</p>
+      <span class="feature-tag gold">Premium</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎴</div>
+      <h3>Tarot + ไพ่ยิปซี</h3>
+      <p>ดึงไพ่ทาโรต์ด้วย AI ที่วิเคราะห์ความหมายไพ่ร่วมกับดวงชะตา ให้คำตอบที่แม่นยำกว่าการดูไพ่ทั่วไป</p>
+      <span class="feature-tag pink">Add-on</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💬</div>
+      <h3>Chat กับ AI หมอดู</h3>
+      <p>ถามคำถามได้ไม่จำกัด AI จะตอบโดยอิงจากดวงชะตาของคุณ ไม่ใช่คำตอบ generic</p>
+      <span class="feature-tag gold">Premium</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🔢</div>
+      <h3>เลขศาสตร์ + ไก่แจ้</h3>
+      <p>วิเคราะห์ชื่อ-นามสกุล เบอร์โทรศัพท์ และทะเบียนรถด้วยตัวเลขศาสตร์ พร้อมแนะนำการปรับแก้</p>
+      <span class="feature-tag pink">Add-on</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📈</div>
+      <h3>Annual Prediction Report</h3>
+      <p>รายงานดวงชะตารายปีแบบ PDF 50 หน้า วิเคราะห์ทุกด้านชีวิต รับ PDF ส่งทางอีเมล</p>
+      <span class="feature-tag gold">Premium</span>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-title">
+    <span class="chip">ราคา</span>
+    <h2>เลือกแผนที่เหมาะกับคุณ</h2>
+    <p>ทดลองใช้ฟรี 7 วัน ไม่ต้องใส่บัตรเครดิต</p>
+  </div>
+  <div class="pricing-grid">
+
+    <div class="pricing-card">
+      <div class="plan-name">Free</div>
+      <div class="plan-price"><span class="currency">฿</span>0<span class="period">/เดือน</span></div>
+      <div class="plan-desc">เริ่มต้นใช้งานฟรี ไม่มีวันหมดอายุ</div>
+      <ul class="plan-features">
+        <li><span class="check">✓</span> ดูดวงพื้นฐาน 1 ครั้ง/วัน</li>
+        <li><span class="check">✓</span> ดวงประจำวัน (4 ด้าน)</li>
+        <li><span class="check">✓</span> Notification ดวงเช้า</li>
+        <li><span class="x">✗</span> <span style="color:var(--muted)">Birth Chart ละเอียด</span></li>
+        <li><span class="x">✗</span> <span style="color:var(--muted)">Chat กับ AI หมอดู</span></li>
+        <li><span class="x">✗</span> <span style="color:var(--muted)">Compatibility Check</span></li>
+      </ul>
+      <button class="btn btn-outline" style="width:100%">เริ่มใช้งานฟรี</button>
+    </div>
+
+    <div class="pricing-card popular">
+      <div class="popular-badge">⭐ ยอดนิยมสุด</div>
+      <div class="plan-name">Premium</div>
+      <div class="plan-price"><span class="currency">฿</span>149<span class="period">/เดือน</span></div>
+      <div class="plan-desc">ประหยัด 40% เมื่อจ่ายรายปี (฿89/เดือน)</div>
+      <ul class="plan-features">
+        <li><span class="check">✓</span> ทุกอย่างใน Free</li>
+        <li><span class="check">✓</span> Birth Chart ละเอียดแบบ Interactive</li>
+        <li><span class="check">✓</span> Chat กับ AI หมอดู ไม่จำกัด</li>
+        <li><span class="check">✓</span> Compatibility Check ไม่จำกัด</li>
+        <li><span class="check">✓</span> Lucky Day Calendar รายเดือน</li>
+        <li><span class="check">✓</span> Annual Report PDF (1 ฉบับ/ปี)</li>
+      </ul>
+      <button class="btn btn-primary" style="width:100%">ทดลองฟรี 7 วัน</button>
+    </div>
+
+    <div class="pricing-card">
+      <div class="plan-name">Pro</div>
+      <div class="plan-price"><span class="currency">฿</span>399<span class="period">/เดือน</span></div>
+      <div class="plan-desc">สำหรับผู้ต้องการความแม่นยำสูงสุด</div>
+      <ul class="plan-features">
+        <li><span class="check">✓</span> ทุกอย่างใน Premium</li>
+        <li><span class="check">✓</span> Tarot + ไพ่ยิปซีไม่จำกัด</li>
+        <li><span class="check">✓</span> เลขศาสตร์ วิเคราะห์ชื่อ/เบอร์</li>
+        <li><span class="check">✓</span> ดวงรายชั่วโมง</li>
+        <li><span class="check">✓</span> ปรึกษาหมอดูจริง 1 ครั้ง/เดือน</li>
+        <li><span class="check">✓</span> Priority Support 24/7</li>
+      </ul>
+      <button class="btn btn-gold" style="width:100%">เริ่มใช้งาน Pro</button>
+    </div>
+
+  </div>
+</section>
+
+<!-- REVENUE MODEL -->
+<section>
+  <div class="section-title">
+    <span class="chip">Business Model</span>
+    <h2>โมเดลรายได้ที่หลากหลาย</h2>
+    <p>ไม่พึ่งแหล่งรายได้เดียว สร้างความยั่งยืนระยะยาว</p>
+  </div>
+  <div class="revenue-grid">
+    <div class="revenue-card" data-pct="55">
+      <div class="revenue-icon">💳</div>
+      <h4>Subscription</h4>
+      <p>รายได้หลักจาก Premium/Pro Plan รายเดือน-รายปี Recurring income ที่มั่นคง</p>
+      <div class="revenue-bar"><div class="revenue-fill" style="width:55%"></div></div>
+      <div class="revenue-amount">55% ของรายได้รวม · ประมาณ ฿180K/เดือน</div>
+    </div>
+    <div class="revenue-card" data-pct="20">
+      <div class="revenue-icon">🎯</div>
+      <h4>One-time Reports</h4>
+      <p>รายงานดวงพิเศษ เช่น Annual Report ฿299, Pre-wedding Report ฿499</p>
+      <div class="revenue-bar"><div class="revenue-fill" style="width:20%"></div></div>
+      <div class="revenue-amount">20% ของรายได้รวม · ประมาณ ฿65K/เดือน</div>
+    </div>
+    <div class="revenue-card" data-pct="15">
+      <div class="revenue-icon">👥</div>
+      <h4>Marketplace Commission</h4>
+      <p>เก็บ 20% commission จากการจองหมอดูผ่านระบบ เชื่อมหมอดูกับลูกค้า</p>
+      <div class="revenue-bar"><div class="revenue-fill" style="width:15%"></div></div>
+      <div class="revenue-amount">15% ของรายได้รวม · ประมาณ ฿49K/เดือน</div>
+    </div>
+    <div class="revenue-card" data-pct="10">
+      <div class="revenue-icon">🛍️</div>
+      <h4>Affiliate & Shop</h4>
+      <p>ขายของมงคล ยันต์ แนะนำสินค้า/บริการที่เหมาะกับดวง (Affiliate)</p>
+      <div class="revenue-bar"><div class="revenue-fill" style="width:10%"></div></div>
+      <div class="revenue-amount">10% ของรายได้รวม · ประมาณ ฿33K/เดือน</div>
+    </div>
+  </div>
+  <div style="margin-top:28px;padding:24px;background:var(--card2);border-radius:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;border:1px solid var(--border)">
+    <div>
+      <div style="font-size:0.8rem;color:var(--muted)">เป้าหมาย MRR เดือนที่ 12</div>
+      <div style="font-size:2rem;font-weight:800;background:linear-gradient(135deg,var(--gold),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent">฿327,000/เดือน</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:0.8rem;color:var(--muted)">จาก Subscriber 2,500 คน (avg ฿130/คน)</div>
+      <div style="font-size:0.85rem;color:var(--gold);margin-top:4px">🎯 Break-even ที่ 800 subscribers</div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section>
+  <div class="section-title">
+    <span class="chip">Tech Stack</span>
+    <h2>เทคโนโลยีที่แนะนำ</h2>
+    <p>เลือก stack ที่ scale ได้และ cost-effective สำหรับ startup</p>
+  </div>
+  <div class="tech-grid">
+    <div class="tech-card"><div class="tech-logo">⚡</div><div class="tech-name">Next.js 14</div><div class="tech-role">Frontend + SSR</div></div>
+    <div class="tech-card"><div class="tech-logo">🗄️</div><div class="tech-name">Supabase</div><div class="tech-role">Database + Auth</div></div>
+    <div class="tech-card"><div class="tech-logo">🤖</div><div class="tech-name">Claude API</div><div class="tech-role">AI Engine</div></div>
+    <div class="tech-card"><div class="tech-logo">💳</div><div class="tech-name">Omise</div><div class="tech-role">Payment (ไทย)</div></div>
+    <div class="tech-card"><div class="tech-logo">📱</div><div class="tech-name">Line OA</div><div class="tech-role">Notification</div></div>
+    <div class="tech-card"><div class="tech-logo">☁️</div><div class="tech-name">Vercel</div><div class="tech-role">Hosting + CDN</div></div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section id="roadmap">
+  <div class="section-title">
+    <span class="chip">Roadmap</span>
+    <h2>แผนการพัฒนา 12 เดือน</h2>
+    <p>จาก MVP สู่แพลตฟอร์มชั้นนำในไทย</p>
+  </div>
+  <div class="roadmap">
+    <div class="roadmap-item">
+      <div class="roadmap-dot done"></div>
+      <div class="roadmap-phase">Phase 1 · MVP</div>
+      <h4>เปิดตัวเว็บไซต์และ AI Engine</h4>
+      <p>ดูดวงพื้นฐาน, Birth Chart, ระบบ Subscription, Payment, Line OA Notification</p>
+      <span class="roadmap-time">เดือนที่ 1–2</span>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-dot"></div>
+      <div class="roadmap-phase">Phase 2 · Growth</div>
+      <h4>เพิ่ม Features & Marketing</h4>
+      <p>Compatibility Check, Tarot AI, Lucky Day Calendar, เลขศาสตร์, SEO content strategy</p>
+      <span class="roadmap-time">เดือนที่ 3–5</span>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-dot"></div>
+      <div class="roadmap-phase">Phase 3 · Marketplace</div>
+      <h4>เปิด Marketplace หมอดู</h4>
+      <p>ให้หมอดูสมัครเข้าระบบ, จองคิวปรึกษาออนไลน์, ระบบ Rating & Review, Commission 20%</p>
+      <span class="roadmap-time">เดือนที่ 6–8</span>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-dot"></div>
+      <div class="roadmap-phase">Phase 4 · Mobile App</div>
+      <h4>Launch App iOS & Android</h4>
+      <p>React Native App, Push Notification, Widget ดวงบนหน้าจอโทรศัพท์, In-app Purchase</p>
+      <span class="roadmap-time">เดือนที่ 9–11</span>
+    </div>
+    <div class="roadmap-item">
+      <div class="roadmap-dot"></div>
+      <div class="roadmap-phase">Phase 5 · Scale</div>
+      <h4>ขยายสู่ตลาด ASEAN</h4>
+      <p>รองรับภาษาอังกฤษ, พม่า, เวียดนาม, โหราศาสตร์แบบ localized สำหรับแต่ละประเทศ</p>
+      <span class="roadmap-time">เดือนที่ 12+</span>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-section">
+  <div class="cta-card">
+    <h2>พร้อมเริ่มสร้าง<br><span style="background:linear-gradient(135deg,var(--gold),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent">แพลตฟอร์มดูดวงของคุณ?</span></h2>
+    <p>ทดลองใช้ดูดวงฟรีก่อน ไม่ต้องสมัคร ไม่ต้องใส่บัตรเครดิต</p>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-gold" style="padding:14px 32px;font-size:1rem" onclick="scrollToDemo()">🔮 ดูดวงฟรีเดี๋ยวนี้</button>
+      <button class="btn btn-outline" style="padding:14px 32px">ดู Pricing</button>
+    </div>
+    <div style="margin-top:24px;font-size:0.8rem;color:var(--muted)">✓ ฟรี 7 วัน &nbsp;·&nbsp; ✓ ยกเลิกได้ทุกเมื่อ &nbsp;·&nbsp; ✓ ไม่ผูกมัด</div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div style="font-size:1.2rem;font-weight:800;background:linear-gradient(135deg,var(--gold),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px">🔮 ดาวทาย</div>
+  <div style="display:flex;gap:24px;justify-content:center;margin-bottom:16px;flex-wrap:wrap">
+    <a href="#" style="color:var(--muted);text-decoration:none;font-size:0.8rem">เกี่ยวกับเรา</a>
+    <a href="#" style="color:var(--muted);text-decoration:none;font-size:0.8rem">นโยบายความเป็นส่วนตัว</a>
+    <a href="#" style="color:var(--muted);text-decoration:none;font-size:0.8rem">ข้อกำหนดการใช้งาน</a>
+    <a href="#" style="color:var(--muted);text-decoration:none;font-size:0.8rem">ติดต่อเรา</a>
+  </div>
+  <div>© 2569 ดาวทาย · สร้างด้วย ❤️ สำหรับคนไทย · Prototype by AI</div>
+</footer>
+
+<script>
+  // ========== API KEY SETUP ==========
+  function getApiKey() { return localStorage.getItem('dawthai_gemini_key'); }
+  function saveApiKey(k) { localStorage.setItem('dawthai_gemini_key', k); }
+
+  function showKeyModal() {
+    document.getElementById('keyModal').style.display = 'flex';
+  }
+  function hideKeyModal() {
+    document.getElementById('keyModal').style.display = 'none';
+  }
+  function submitKey() {
+    const k = document.getElementById('keyInput').value.trim();
+    if (k.length < 10) {
+      document.getElementById('keyError').textContent = 'Key สั้นเกินไป กรุณาตรวจสอบอีกครั้ง';
+      return;
+    }
+    saveApiKey(k);
+    hideKeyModal();
+    generateReading();
+  }
+
+  // ========== ZODIAC HELPER ==========
+  function getZodiac(dateStr) {
+    const d = new Date(dateStr);
+    const m = d.getMonth() + 1, day = d.getDate();
+    const signs = [
+      [1,20,'ราศีมังกร','♑'],[2,19,'ราศีกุมภ์','♒'],[3,20,'ราศีมีน','♓'],
+      [4,20,'ราศีเมษ','♈'],[5,21,'ราศีพฤษภ','♉'],[6,21,'ราศีเมถุน','♊'],
+      [7,23,'ราศีกรกฎ','♋'],[8,23,'ราศีสิงห์','♌'],[9,23,'ราศีกันย์','♍'],
+      [10,23,'ราศีตุลย์','♎'],[11,22,'ราศีพิจิก','♏'],[12,22,'ราศีธนู','♐'],[12,31,'ราศีมังกร','♑']
+    ];
+    for (const [mo, d2, name, sym] of signs) {
+      if (m < mo || (m === mo && day <= d2)) return { name, sym };
+    }
+    return { name: 'ราศีมังกร', sym: '♑' };
+  }
+
+  // ========== MAIN FUNCTION ==========
+  function scrollToDemo() {
+    document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function generateReading() {
+    const apiKey = getApiKey();
+    if (!apiKey) { showKeyModal(); return; }
+
+    const btn = document.getElementById('analyzeBtn');
+    const name   = document.getElementById('name').value || 'ไม่ระบุชื่อ';
+    const bdate  = document.getElementById('birthdate').value || '2000-01-01';
+    const btime  = document.getElementById('birthtime').value || 'ไม่ทราบ';
+    const bplace = document.getElementById('birthplace').value || 'ไม่ระบุ';
+    const topic  = document.getElementById('topic').value;
+    const topicTH = { overall:'ภาพรวมชีวิต', love:'ความรัก', money:'การเงิน', career:'การงาน', health:'สุขภาพ' }[topic];
+    const zodiac = getZodiac(bdate);
+
+    btn.innerHTML = '<span class="spinner"></span>AI กำลังวิเคราะห์ดวงชะตา...';
+    btn.disabled = true;
+
+    const result = document.getElementById('readingResult');
+    document.querySelector('.reading-header div div:first-child').textContent = zodiac.name + ' · วิเคราะห์โดย AI';
+    document.querySelector('.reading-header div div:last-child').textContent = name;
+    document.querySelector('.zodiac-icon').textContent = zodiac.sym;
+    document.querySelector('.reading-text').innerHTML = '<span style="color:var(--muted)">กำลังสร้างคำทำนาย...</span>';
+    document.querySelector('.lock-overlay').style.display = 'none';
+    result.classList.add('show');
+
+    const topicNames = { overall:'ภาพรวมชีวิต', love:'ความรัก', money:'การเงิน', career:'การงาน', health:'สุขภาพ' };
+    const topicName = topicNames[topic] || 'ภาพรวมชีวิต';
+
+    const prompt = 'คุณคือหมอดูผู้เชี่ยวชาญด้านโหราศาสตร์ไทย จีน และตะวันตก มีประสบการณ์กว่า 30 ปี\n\n'
+      + 'ข้อมูลผู้ขอดูดวง:\n'
+      + '- ชื่อ: ' + name + '\n'
+      + '- วันเกิด: ' + bdate + '\n'
+      + '- เวลาเกิด: ' + btime + ' น.\n'
+      + '- สถานที่เกิด: ' + bplace + '\n'
+      + '- ราศี: ' + zodiac.name + '\n'
+      + '- หัวข้อที่ต้องการทราบ: ' + topicName + '\n'
+      + '- วันที่ดูดวง: ' + new Date().toLocaleDateString('th-TH', {year:'numeric',month:'long',day:'numeric'}) + '\n\n'
+      + 'กรุณาให้คำทำนายที่:\n'
+      + '1. อ้างอิงราศีและดาวเคราะห์จริงตามวันเกิด ระบุชื่อดาวที่ส่งผลต่อชะตา\n'
+      + '2. ทำนายเรื่อง' + topicName + 'ในช่วง 3 เดือนข้างหน้าอย่างละเอียด\n'
+      + '3. บอกทั้งโอกาสดีที่ควรฉวยและสิ่งที่ควรระวัง\n'
+      + '4. ให้คำแนะนำเชิงปฏิบัติที่ทำได้จริง\n'
+      + '5. ใช้ภาษาไทยกันเอง อบอุ่น ไม่เป็นทางการ ยาว 250-350 คำ\n'
+      + '6. ปิดท้ายด้วยกำลังใจ 1-2 ประโยค\n\n'
+      + 'ให้เริ่มด้วยเนื้อหาทันที ไม่ต้องมีหัวข้อนำ';
+
+    try {
+      const res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + apiKey,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 1024, temperature: 0.9 }
+          })
+        }
+      );
+
+      if (!res.ok) {
+        const err = await res.json();
+        if (res.status === 400 || res.status === 403) {
+          localStorage.removeItem('dawthai_gemini_key');
+          document.querySelector('.reading-text').innerHTML = '<span style="color:#f87171">API Key ไม่ถูกต้อง กรุณาใส่ Key ใหม่</span>';
+          setTimeout(showKeyModal, 1500);
+        } else {
+          document.querySelector('.reading-text').innerHTML = '<span style="color:#f87171">เกิดข้อผิดพลาด: ' + (err.error && err.error.message ? err.error.message : res.status) + '</span>';
+        }
+        return;
+      }
+
+      const data = await res.json();
+      const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || 'ไม่สามารถสร้างคำทำนายได้ ลองใหม่อีกครั้ง';
+      document.querySelector('.reading-text').innerHTML = text.replace(/\n/g, '<br>');
+
+    } catch(e) {
+      document.querySelector('.reading-text').innerHTML = '<span style="color:#f87171">เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง (' + e.message + ')</span>';
+    } finally {
+      btn.innerHTML = '🔮 วิเคราะห์ดวงชะตา';
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
