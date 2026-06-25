@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ดาวทาย — AI Astrology Platform</title>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2/astronomy.min.js"></script>
 <style>
   :root {
     --bg: #0a0612;
@@ -838,6 +839,43 @@
     return { name: 'ราศีมังกร', sym: '♑' };
   }
 
+  // ========== PLANET POSITIONS ==========
+  function getCurrentPlanetPositions() {
+    if (typeof Astronomy === 'undefined') return '';
+    const date = new Date();
+    const thaiSigns = ['ราศีเมษ','ราศีพฤษภ','ราศีเมถุน','ราศีกรกฎ','ราศีสิงห์','ราศีกันย์',
+                       'ราศีตุลย์','ราศีพิจิก','ราศีธนู','ราศีมังกร','ราศีกุมภ์','ราศีมีน'];
+    function lonToSign(lon) {
+      return thaiSigns[Math.floor(((lon % 360) + 360) % 360 / 30)];
+    }
+    function lonToDeg(lon) {
+      return Math.floor(((lon % 360) + 360) % 360 % 30) + '°';
+    }
+    const planets = [
+      { key: 'Sun',     name: 'ดาวอาทิตย์' },
+      { key: 'Moon',    name: 'ดาวจันทร์'  },
+      { key: 'Mercury', name: 'ดาวพุธ'     },
+      { key: 'Venus',   name: 'ดาวศุกร์'   },
+      { key: 'Mars',    name: 'ดาวอังคาร'  },
+      { key: 'Jupiter', name: 'ดาวพฤหัสบดี'},
+      { key: 'Saturn',  name: 'ดาวเสาร์'   }
+    ];
+    let lines = [];
+    planets.forEach(p => {
+      try {
+        let lon;
+        if (p.key === 'Sun') {
+          lon = Astronomy.SunPosition(date).elon;
+        } else {
+          const vec = Astronomy.GeoVector(Astronomy.Body[p.key], date, false);
+          lon = Astronomy.Ecliptic(vec).elon;
+        }
+        lines.push(p.name + ' อยู่' + lonToSign(lon) + ' ' + lonToDeg(lon));
+      } catch(e) {}
+    });
+    return lines.join('\n');
+  }
+
   // ========== MAIN FUNCTION ==========
   function scrollToDemo() {
     document.getElementById('demo').scrollIntoView({ behavior: 'smooth' });
@@ -870,22 +908,55 @@
     const topicNames = { overall:'ภาพรวมชีวิต', love:'ความรัก', money:'การเงิน', career:'การงาน', health:'สุขภาพ' };
     const topicName = topicNames[topic] || 'ภาพรวมชีวิต';
 
-    const prompt = 'คุณคือหมอดูผู้เชี่ยวชาญด้านโหราศาสตร์ไทย จีน และตะวันตก มีประสบการณ์กว่า 30 ปี\n\n'
-      + 'ข้อมูลผู้ขอดูดวง:\n'
-      + '- ชื่อ: ' + name + '\n'
-      + '- วันเกิด: ' + bdate + '\n'
-      + '- เวลาเกิด: ' + btime + ' น.\n'
-      + '- สถานที่เกิด: ' + bplace + '\n'
-      + '- ราศี: ' + zodiac.name + '\n'
-      + '- หัวข้อที่ต้องการทราบ: ' + topicName + '\n'
-      + '- วันที่ดูดวง: ' + new Date().toLocaleDateString('th-TH', {year:'numeric',month:'long',day:'numeric'}) + '\n\n'
-      + 'กรุณาให้คำทำนายที่:\n'
-      + '1. อ้างอิงราศีและดาวเคราะห์จริงตามวันเกิด ระบุชื่อดาวที่ส่งผลต่อชะตา\n'
-      + '2. ทำนายเรื่อง' + topicName + 'ในช่วง 3 เดือนข้างหน้าอย่างละเอียด\n'
-      + '3. บอกทั้งโอกาสดีที่ควรฉวยและสิ่งที่ควรระวัง\n'
-      + '4. ให้คำแนะนำเชิงปฏิบัติที่ทำได้จริง\n'
-      + '5. ใช้ภาษาไทยกันเอง อบอุ่น ไม่เป็นทางการ ยาว 250-350 คำ\n'
-      + '6. ปิดท้ายด้วยกำลังใจ 1-2 ประโยค\n\n'
+    // คำนวณดาวประจำวันเกิด
+    const bday = new Date(bdate);
+    const dayOfWeek = bday.getDay();
+    const dayPlanets = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+    const dayPlanet = dayPlanets[dayOfWeek];
+    const dayColors = ['แดง','ขาว/เหลือง','ชมพู/แดง','เขียว','ส้ม/เหลือง','ฟ้า/ครีม','ม่วง/ดำ'];
+    const dayColor = dayColors[dayOfWeek];
+
+    // ราศีเจ้าของดาว
+    const zodiacPlanets = {
+      'ราศีเมษ':'ดาวอังคาร','ราศีพฤษภ':'ดาวศุกร์','ราศีเมถุน':'ดาวพุธ',
+      'ราศีกรกฎ':'ดาวจันทร์','ราศีสิงห์':'ดาวอาทิตย์','ราศีกันย์':'ดาวพุธ',
+      'ราศีตุลย์':'ดาวศุกร์','ราศีพิจิก':'ดาวอังคาร','ราศีธนู':'ดาวพฤหัสบดี',
+      'ราศีมังกร':'ดาวเสาร์','ราศีกุมภ์':'ดาวเสาร์','ราศีมีน':'ดาวพฤหัสบดี'
+    };
+    const rulingPlanet = zodiacPlanets[zodiac.name] || 'ดาวพฤหัสบดี';
+
+    // ธาตุประจำราศี
+    const zodiacElements = {
+      'ราศีเมษ':'ไฟ','ราศีพฤษภ':'ดิน','ราศีเมถุน':'ลม',
+      'ราศีกรกฎ':'น้ำ','ราศีสิงห์':'ไฟ','ราศีกันย์':'ดิน',
+      'ราศีตุลย์':'ลม','ราศีพิจิก':'น้ำ','ราศีธนู':'ไฟ',
+      'ราศีมังกร':'ดิน','ราศีกุมภ์':'ลม','ราศีมีน':'น้ำ'
+    };
+    const element = zodiacElements[zodiac.name] || 'ดิน';
+
+    const prompt = 'คุณคือหมอดูโหราศาสตร์ไทยที่เชี่ยวชาญตำราพรหมชาติและมหาทักษา มีประสบการณ์กว่า 40 ปี'
+      + ' พูดภาษาไทยแบบหมอดูไทยแท้ๆ อบอุ่น ใช้คำศัพท์โหราศาสตร์ไทยถูกต้อง\n\n'
+      + '=== ตำแหน่งดาวเคราะห์วันนี้ (คำนวณจริง) ===\n'
+      + getCurrentPlanetPositions() + '\n\n'
+      + '=== ข้อมูลดวงชะตา ===\n'
+      + 'ชื่อ: ' + name + '\n'
+      + 'วันเกิด: ' + bdate + ' เวลา ' + btime + ' น.\n'
+      + 'สถานที่เกิด: ' + bplace + '\n'
+      + 'ราศีเกิด: ' + zodiac.name + ' (' + zodiac.sym + ')\n'
+      + 'ดาวเจ้าของราศี: ' + rulingPlanet + '\n'
+      + 'ดาวประจำวันเกิด: ดาว' + dayPlanet + ' (วัน' + ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][dayOfWeek] + ')\n'
+      + 'ธาตุประจำราศี: ธาตุ' + element + '\n'
+      + 'สีมงคลประจำตัว: สี' + dayColor + '\n'
+      + 'หัวข้อที่ต้องการทราบ: ' + topicName + '\n'
+      + 'วันที่ดูดวง: ' + new Date().toLocaleDateString('th-TH', {year:'numeric',month:'long',day:'numeric'}) + '\n\n'
+      + '=== วิธีการทำนาย ===\n'
+      + 'ให้ทำนายตามหลักโหราศาสตร์ไทยโดย:\n'
+      + '1. เริ่มด้วยการกล่าวถึงดาวเจ้าของราศีและดาวประจำวันเกิด ว่าส่งผลต่อชะตาอย่างไรในขณะนี้\n'
+      + '2. วิเคราะห์ฤกษ์ยามและดาวพระเคราะห์ที่โคจรในช่วงนี้ว่าดีหรือร้าย\n'
+      + '3. ทำนายเรื่อง' + topicName + ' โดยละเอียด บอกช่วงเวลาที่ดีและควรระวัง\n'
+      + '4. ให้คำแนะนำตามตำราไทย เช่น ทำบุญวันไหน สีอะไรที่ควรใช้ หรือสิ่งที่ควรหลีกเลี่ยง\n'
+      + '5. พูดเหมือนหมอดูนั่งอยู่ตรงหน้า ใช้คำว่า "เจ้าชะตา" แทนชื่อบางครั้ง\n'
+      + '6. ยาว 300-400 คำ ปิดท้ายด้วยคำอวยพรแบบไทย\n\n'
       + 'ให้เริ่มด้วยเนื้อหาทันที ไม่ต้องมีหัวข้อนำ';
 
     try {
